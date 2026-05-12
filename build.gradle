@@ -1,8 +1,20 @@
+// Flyway 10+: flyway-database-* deve estar no classpath de build do plugin Gradle (ver rd.gt/423f9a6)
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.flywaydb:flyway-database-postgresql:12.6.0'
+    }
+}
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.0.6'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.netflix.dgs.codegen' version '8.3.0'
+    // Mesma versão do flyway-core gerenciada pelo Spring Boot 4.0.6 (./gradlew dependencyInsight --dependency flyway-core)
+    id 'org.flywaydb.flyway' version '12.6.0'
 }
 
 group = 'br.com.api'
@@ -42,6 +54,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.2'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
     implementation 'org.springframework.amqp:spring-rabbit-stream'
     implementation 'de.mkammerer:argon2-jvm:2.11'
     implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -105,4 +118,61 @@ generateJava {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+/** Mesmo conjunto de chaves que application.yml (DB_*); preferência: env real > .env na raiz do projeto > default */
+def loadDotEnvFile() {
+    def map = [:]
+    def envFile = rootProject.file('.env')
+    if (!envFile.exists()) {
+        return map
+    }
+    envFile.eachLine { line ->
+        def trimmed = line.trim()
+        if (trimmed && !trimmed.startsWith('#')) {
+            def idx = trimmed.indexOf('=')
+            if (idx > 0) {
+                def key = trimmed.substring(0, idx).trim()
+                def value = trimmed.substring(idx + 1).trim()
+                map[key] = value
+            }
+        }
+    }
+    return map
+}
+
+def dotEnv = loadDotEnvFile()
+ext.resolveEnv = { String key, String defaultVal ->
+    System.getenv(key) ?: dotEnv[key] ?: defaultVal
+}
+
+flyway {
+    url = resolveEnv('DB_URL', 'jdbc:postgresql://localhost:5432/socialgoose_dev')
+    user = resolveEnv('DB_USERNAME', 'postgres')
+    password = resolveEnv('DB_PASSWORD', '')
+    locations = ['filesystem:src/main/resources/db/migration']
+    // Reparo de checksum/histórico (ex.: migration editada após apply): ./gradlew flywayRepair
+}
+
+tasks.named('bootRun') {
+    def envFile = rootProject.file('.env')
+    doFirst {
+        def envVars = [:]
+        if (envFile.exists()) {
+            envFile.eachLine { line ->
+                def trimmed = line.trim()
+                if (trimmed && !trimmed.startsWith('#')) {
+                    def idx = trimmed.indexOf('=')
+                    if (idx > 0) {
+                        def key = trimmed.substring(0, idx).trim()
+                        def value = trimmed.substring(idx + 1).trim()
+                        if (!System.getenv(key)) {
+                            envVars[key] = value
+                        }
+                    }
+                }
+            }
+        }
+        environment envVars
+    }
 }

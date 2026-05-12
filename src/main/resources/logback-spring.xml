@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProfile name="dev">
+        <!-- Configuration for DEVELOPMENT - Colorful console output -->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) %cyan([%thread]) %green([%X{loggerId:-N/A}]) %magenta(%logger{36}) - %msg%n%ex{full}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <!-- Async appender for better performance -->
+        <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
+            <appender-ref ref="CONSOLE"/>
+            <queueSize>512</queueSize>
+            <discardingThreshold>0</discardingThreshold>
+            <neverBlock>true</neverBlock>
+        </appender>
+
+        <!-- Root logger configuration -->
+        <root level="INFO">
+            <appender-ref ref="ASYNC_CONSOLE"/>
+        </root>
+
+        <!-- Application-specific loggers -->
+        <logger name="br.com.api.socialgoose" level="DEBUG" additivity="false">
+            <appender-ref ref="ASYNC_CONSOLE"/>
+        </logger>
+
+        <!-- SQL logging - MINIMAL for development troubleshooting -->
+        <logger name="org.hibernate.SQL" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.type.descriptor.sql.BasicExtractor" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.engine.QueryParameters" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.engine.query.HQLQueryPlan" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.hql.internal.ast.ASTQueryTranslatorFactory" level="WARN" additivity="false"/>
+
+        <!-- Spring framework loggers -->
+        <logger name="org.springframework" level="INFO"/>
+        <logger name="org.springframework.security" level="DEBUG"/>
+        <logger name="org.springframework.web" level="DEBUG"/>
+        <logger name="org.springframework.boot" level="INFO"/>
+
+        <!-- Third-party libraries -->
+        <logger name="com.zaxxer.hikari" level="INFO"/>
+        <logger name="org.flywaydb" level="INFO"/>
+        <logger name="org.springframework.amqp" level="INFO"/>
+        <logger name="org.springframework.data.redis" level="INFO"/>
+        <logger name="io.lettuce.core" level="WARN"/>
+        <logger name="org.quartz" level="INFO"/>
+    </springProfile>
+
+    <springProfile name="test">
+        <!-- Configuration for TESTING - Clean console output -->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{loggerId:-N/A}] %logger{36} - %msg%n%ex{short}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <!-- Root logger configuration -->
+        <root level="WARN">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+
+        <!-- Application-specific loggers -->
+        <logger name="br.com.api.socialgoose" level="INFO" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
+
+        <!-- SQL logging - DISABLED for tests -->
+        <logger name="org.hibernate.SQL" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.type" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.engine" level="WARN" additivity="false"/>
+
+        <!-- Spring framework loggers -->
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.springframework.security" level="WARN"/>
+        <logger name="org.springframework.test" level="INFO"/>
+
+        <!-- Third-party libraries -->
+        <logger name="org.flywaydb" level="WARN"/>
+        <logger name="com.zaxxer.hikari" level="WARN"/>
+    </springProfile>
+
+    <springProfile name="prod">
+        <!-- Configuration for PRODUCTION - Structured JSON output -->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <fieldNames>
+                    <timestamp>timestamp</timestamp>
+                    <level>level</level>
+                    <logger>logger</logger>
+                    <thread>thread</thread>
+                    <message>message</message>
+                    <stackTrace>stackTrace</stackTrace>
+                </fieldNames>
+                <customFields>{"serviceName":"socialGoose","environment":"prod"}</customFields>
+                <includeMdc>true</includeMdc>
+                <includeContext>true</includeContext>
+                <includeStructuredArguments>true</includeStructuredArguments>
+            </encoder>
+        </appender>
+
+        <!-- Async appender for production -->
+        <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
+            <appender-ref ref="CONSOLE"/>
+            <queueSize>1024</queueSize>
+            <discardingThreshold>0</discardingThreshold>
+            <neverBlock>true</neverBlock>
+            <appender-ref ref="CONSOLE"/>
+        </appender>
+
+        <!-- Root logger configuration -->
+        <root level="WARN">
+            <appender-ref ref="ASYNC_CONSOLE"/>
+        </root>
+
+        <!-- Application-specific loggers -->
+        <logger name="br.com.api.socialgoose" level="INFO" additivity="false">
+            <appender-ref ref="ASYNC_CONSOLE"/>
+        </logger>
+
+        <!-- SQL logging - STRICTLY DISABLED in production -->
+        <logger name="org.hibernate.SQL" level="ERROR" additivity="false"/>
+        <logger name="org.hibernate.type" level="ERROR" additivity="false"/>
+        <logger name="org.hibernate.engine" level="ERROR" additivity="false"/>
+        <logger name="org.hibernate.hql" level="ERROR" additivity="false"/>
+        <logger name="org.hibernate.jdbc" level="ERROR" additivity="false"/>
+
+        <!-- Spring framework loggers - MINIMAL in production -->
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.springframework.security" level="WARN"/>
+        <logger name="org.springframework.web" level="WARN"/>
+        <logger name="org.springframework.boot" level="WARN"/>
+
+        <!-- Third-party libraries - WARN only -->
+        <logger name="com.zaxxer.hikari" level="WARN"/>
+        <logger name="org.flywaydb" level="WARN"/>
+        <logger name="org.springframework.amqp" level="WARN"/>
+        <logger name="org.springframework.data.redis" level="WARN"/>
+        <logger name="io.lettuce.core" level="ERROR"/>
+        <logger name="org.quartz" level="WARN"/>
+        <logger name="io.micrometer" level="WARN"/>
+        <logger name="io.opentelemetry" level="WARN"/>
+    </springProfile>
+
+    <!-- Default profile (fallback) -->
+    <springProfile name="!dev &amp; !test &amp; !prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{loggerId:-N/A}] %logger{36} - %msg%n%ex{short}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+
+        <logger name="br.com.api.socialgoose" level="INFO" additivity="false">
+            <appender-ref ref="CONSOLE"/>
+        </logger>
+
+        <!-- SQL logging - DISABLED by default -->
+        <logger name="org.hibernate.SQL" level="WARN" additivity="false"/>
+        <logger name="org.hibernate.type" level="WARN" additivity="false"/>
+    </springProfile>
+</configuration>
