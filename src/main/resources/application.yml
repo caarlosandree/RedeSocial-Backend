@@ -1,0 +1,325 @@
+spring:
+  application:
+    name: socialGoose
+
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/socialgoose_dev
+    username: postgres
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: SocialGooseHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      max-lifetime: 1800000
+      idle-timeout: 600000
+      connection-test-query: SELECT 1
+      leak-detection-threshold: 60000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 50
+          fetch_size: 100
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+        cache:
+          use_query_cache: true
+          use_second_level_cache: false
+        generate_statistics: false
+        use_sql_comments: false
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+    clean-disabled: true
+
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 16
+        max-idle: 8
+        min-idle: 4
+        max-wait: 2000ms
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:ThaysCF@0308}
+    virtual-host: ${RABBITMQ_VHOST:socialgoose}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-interval: 10000ms
+          multiplier: 2
+          max-attempts: 3
+        default-requeue-rejected: false
+    template:
+      retry:
+        enabled: true
+        initial-interval: 1000ms
+        max-interval: 5000ms
+        multiplier: 1.5
+        max-attempts: 3
+
+  quartz:
+    job-store-type: jdbc
+    properties:
+      org:
+        quartz:
+          jobStore:
+            driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+            useProperties: false
+            tablePrefix: qrtz_
+            isClustered: true
+            clusterCheckinInterval: 20000
+            misfireThreshold: 60000
+          scheduler:
+            instanceId: AUTO
+            instanceName: SocialGooseScheduler
+          threadPool:
+            class: org.quartz.simpl.SimpleThreadPool
+            threadCount: 10
+            threadPriority: 5
+
+  graphql:
+    graphiql:
+      enabled: false
+    schema:
+      inspection:
+        enabled: false
+    websocket:
+      path: /graphql-ws
+
+  websocket:
+    message:
+      size:
+        limit: 65536
+    buffer:
+      size:
+        limit: 1048576
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080}
+
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: false
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:please-change-this-secret-in-production-at-least-512-bits-long-for-hs512}
+      access-token-expiration: 900000      # 15 minutos
+      refresh-token-expiration: 604800000   # 7 dias
+      issuer: socialgoose
+    password:
+      argon2-memory: 65536
+      argon2-iterations: 3
+      argon2-parallelism: 4
+    rate-limiting:
+      login-max-requests: 5
+      login-window-seconds: 60
+      api-max-requests: 100
+      api-window-seconds: 60
+    brute-force:
+      max-failed-attempts: 5
+      lockout-duration-minutes: 30
+  audit:
+    enabled: true
+    mask-sensitive: true
+    sensitive-fields: password,secret,token,authorization,refreshToken,creditCard,ssn
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s,2s,5s
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  pattern:
+    console: "%d{ISO8601} %5p [%t] %X{traceId:-} %X{spanId:-} %c{1}:%L - %m%n"
+  level:
+    root: INFO
+    br.com.api.socialgoose: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.amqp: INFO
+    io.micrometer: INFO
+  structured:
+    format:
+      console: logstash
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    mime-types: application/json,application/graphql,application/xml,text/html,text/xml,text/plain
+  error:
+    include-message: always
+    include-binding-errors: never
+    include-stacktrace: never
+    whitelabel:
+      enabled: false
+  tomcat:
+    threads:
+      max: 200
+    accept-count: 100
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  graphql:
+    graphiql:
+      enabled: true
+    schema:
+      inspection:
+        enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+    properties:
+      hibernate:
+        cache:
+          use_query_cache: false
+          use_second_level_cache: false
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: always
+  quartz:
+    enabled: false
+  autoconfigure:
+    exclude: org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:8}
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+      direct:
+        auto-startup: false
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:ThaysCF@0308}
+    virtual-host: ${RABBITMQ_VHOST:socialgoose}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/socialgoose_prod}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: SocialGooseProdHikariPool
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 20000
+      leak-detection-threshold: 30000
+      connection-init-sql: SET TIME ZONE 'UTC'
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+          fetch_size: 200
+  graphql:
+    graphiql:
+      enabled: false
+    schema:
+      inspection:
+        enabled: false
+  management:
+    endpoint:
+      health:
+        show-details: never
+    metrics:
+      export:
+        prometheus:
+          enabled: true
+  logging:
+    level:
+      root: WARN
+      br.com.api.socialgoose: INFO
+      org.springframework.security: WARN

@@ -1,0 +1,32 @@
+type User {
+    uuid: ID!
+    username: String!
+    email: String!
+    fullName: String
+    avatarUrl: String
+    bio: String
+    active: Boolean!
+    verified: Boolean!
+    requirePasswordChange: Boolean!
+    roles: [String!]!
+    createdAt: String
+    updatedAt: String
+}
+
+input UpdateUserInput {
+    username: String
+    email: String
+    fullName: String
+    avatarUrl: String
+    bio: String
+    active: Boolean
+}
+
+type Query {
+    userById(id: ID!): User
+    userByEmail(email: String!): User
+}
+
+type Mutation {
+    updateUserProfile(id: ID!, input: UpdateUserInput!): User
+}
