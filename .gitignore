@@ -35,3 +35,35 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Spring Boot ###
+*.log
+application-local.properties
+application-local.yml
+.env
+.env.local
+.env.*.local
+
+### Netflix DGS (GraphQL) ###
+**/generated/
+
+### Spring Modulith ###
+.modulith/
+
+### Testcontainers ###
+.testcontainers.properties
+
+### OS ###
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+### Java ###
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
